@@ -1,8 +1,7 @@
 package example.eventengine.engine;
 
-import example.eventengine.core.EventContext;
+import example.eventengine.core.Event;
 import example.eventengine.util.HandlerMetadata;
-
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -20,21 +19,20 @@ public class EventEngine {
         return executor;
     }
 
-    public void publish(EventContext context) {
-        handlers.stream()
-            .filter(h -> h.eventType().isAssignableFrom(
-                context.getEvent().getClass()
-            ))
-            .forEach(h -> executor.submit(() -> invoke(h, context)));
-    }
+    public void publish(Event event) {
 
-    public void invoke(HandlerMetadata handlerMetadata, EventContext context) {
-        try {
-            handlerMetadata.method().invoke(handlerMetadata.handlerInstance(), context.getEvent());
-        }
-        catch (Exception e) {
-            throw new RuntimeException(e);
+        List<HandlerMetadata> matchingHandlers = handlers.stream()
+                .filter(h -> h.eventType().isAssignableFrom(event.getClass()))
+                .toList();
+
+        for (HandlerMetadata handler : matchingHandlers) {
+            try {
+                System.out.println("\nInvoking: " + handler.method().getName());
+                handler.method().invoke(handler.handlerInstance(), event);
+            } catch (Exception e) {
+                System.err.println("Error invoking handler: " + e.getMessage());
+                e.printStackTrace();
+            }
         }
     }
-
 }
